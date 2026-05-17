@@ -1,17 +1,28 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from app.routes.upload import router as upload_router
 from app.routes import download
 
-app = FastAPI(title='AI Audio Editing System')
+app = FastAPI(
+    title="AI Audio Editing System",
+    root_path="/editor"
+)
 
-# ✅ ADD THIS
+# CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],   # allow all (for development)
+    allow_origins=["*"],
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(upload_router, prefix='/api')
+# Health route
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+# Routes
+app.include_router(upload_router, prefix="/api")
 app.include_router(download.router, prefix="/api", tags=["Download"])

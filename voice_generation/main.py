@@ -113,20 +113,26 @@ def detect_language_and_voice(text):
 
 
 # --- CROSSFADE ---
+# FIX 2b: Use adaptive fade_samples so short chunks never fall through
 def crossfade(a, b, fade_samples=400):
-    if len(a) < fade_samples or len(b) < fade_samples:
-        return np.concatenate([a, b])
+    # Safely reduce fade length to fit both chunks
+    safe_fade = min(fade_samples, len(a) // 2, len(b) // 2)
 
-    fade_out = np.linspace(1, 0, fade_samples)
-    fade_in = np.linspace(0, 1, fade_samples)
+    if safe_fade < 10:
+        # Chunks too short to crossfade meaningfully — add tiny silence gap instead
+        gap = np.zeros(int(SAMPLE_RATE * 0.04))
+        return np.concatenate([a, gap, b])
 
-    a_end = a[-fade_samples:] * fade_out
-    b_start = b[:fade_samples] * fade_in
+    fade_out = np.linspace(1, 0, safe_fade)
+    fade_in = np.linspace(0, 1, safe_fade)
+
+    a_end = a[-safe_fade:] * fade_out
+    b_start = b[:safe_fade] * fade_in
 
     return np.concatenate([
-        a[:-fade_samples],
+        a[:-safe_fade],
         a_end + b_start,
-        b[fade_samples:]
+        b[safe_fade:]
     ])
 
 
@@ -139,34 +145,43 @@ def generate_chunk(task):
     if not text:
         return index, None
 
-    print("\nDEBUG TEXT:", repr(text))
+    # FIX 1: Guard against single-char or whitespace-only strings after cleaning
+    text_stripped = tts_safe_text(text)
+    if len(text_stripped) < 2:
+        print(f"⚠️  Skipping chunk {index}: text too short after cleaning: {repr(text_stripped)}")
+        return index, None
 
-    voice, lang_code = detect_language_and_voice(text)
+    print("\nDEBUG TEXT:", repr(text_stripped))
 
+    voice, lang_code = detect_language_and_voice(text_stripped)
     print("DEBUG VOICE:", voice, "LANG:", lang_code)
-
-    text = tts_safe_text(text)
 
     speed = speech_plan.get("speed", 1.0)
 
     try:
         samples, sr = kokoro.create(
-            text,
+            text_stripped,
             voice=voice,
             speed=speed,
             lang=lang_code
         )
 
+        if samples is None or len(samples) == 0:
+            print(f"⚠️  Kokoro returned empty audio for chunk {index}: {repr(text_stripped)}")
+            return index, None
+
         samples = np.clip(samples, -1.0, 1.0)
 
-        if len(text.split()) < 6:
-            silence = np.zeros(int(sr * 0.1))
-            samples = np.concatenate([samples, silence])
+        # FIX 1b: Add longer trailing silence for short inputs so they're audible
+        word_count = len(text_stripped.split())
+        silence_duration = 0.25 if word_count <= 2 else 0.1
+        silence = np.zeros(int(sr * silence_duration))
+        samples = np.concatenate([samples, silence])
 
         return index, samples
 
     except Exception as e:
-        print(f"Error in chunk {index}: {e}")
+        print(f"❌ Error in chunk {index}: {e}")
         return index, None
 
 
@@ -176,7 +191,6 @@ def main(custom_text=None, custom_output=None):
     if custom_text:
         input_text = clean_text(custom_text)
 
-        # ✅ FIX: absolute path instead of cwd
         BASE_DIR = os.path.dirname(os.path.abspath(__file__))
         OUTPUT_DIR = os.path.join(BASE_DIR, "outputs")
 
@@ -219,7 +233,7 @@ def main(custom_text=None, custom_output=None):
     audio_chunks = [r[1] for r in results if r[1] is not None]
 
     if not audio_chunks:
-        print("❌ Generation failed")
+        print("❌ Generation failed — no audio chunks produced")
         return
 
     print("\n🔗 Finalizing audio...")
@@ -229,18 +243,19 @@ def main(custom_text=None, custom_output=None):
     for chunk in audio_chunks[1:]:
         final = crossfade(final, chunk)
 
+    # FIX 3: Normalize ONCE cleanly — no over-amplification after normalize
     peak = np.max(np.abs(final))
     if peak > 0:
-        final = final / peak
+        final = final / peak * 0.90  # Normalize to 90% peak, no extra multiply
 
-    final *= 1.2
     final = np.clip(final, -0.95, 0.95)
 
     sf.write(output_file, final, SAMPLE_RATE)
 
-    print("✅ DONE")
+    elapsed = time.time() - start
+    print(f"✅ DONE in {elapsed:.1f}s")
     print(f"📁 Output: {output_file}")
-    print("FULL PATH:", os.path.abspath(output_file))  # ✅ DEBUG
+    print("FULL PATH:", os.path.abspath(output_file))
 
     return output_file
 

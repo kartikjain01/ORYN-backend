@@ -20,7 +20,11 @@ app = FastAPI(title="Voice Generation API")
 # ✅ CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:5173",
+        "https://orynengine.com",
+        "https://www.orynengine.com"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -30,18 +34,24 @@ app.add_middleware(
 def upload_to_supabase(file_path: str, user_id: str, job_id: str):
     try:
         safe_user = user_id.strip().replace(" ", "_").lower()
-        file_name = f"tts/{safe_user}_{job_id}.wav"
+        file_name = f"tts/{safe_user}_{job_id}"
+
         with open(file_path, "rb") as f:
-            supabase.storage.from_("outputs").upload(file_name, f)
+            supabase.storage.from_("outputs").upload(
+                file_name,
+                f,
+                file_options={"content-type": "audio/wav"}
+            )
 
         public_url = supabase.storage.from_("outputs").get_public_url(file_name)
+
+        print("✅ UPLOAD SUCCESS:", public_url)
 
         return public_url
 
     except Exception as e:
-        print("Upload error:", e)
+        print("❌ Upload error:", e)
         return None
-
 
 @app.get("/")
 def root():

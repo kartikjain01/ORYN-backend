@@ -12,8 +12,6 @@ soundfile==0.12.1
 soxr==1.0.0
 
 # ML / Voice
-torch==2.4.1
-torchaudio==2.4.1
 transformers==4.36.2
 TTS==0.22.0
 

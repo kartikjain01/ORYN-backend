@@ -2,7 +2,6 @@
 
 import os
 import subprocess
-from app.utils.audio_io import save_audio
 
 
 def enhance_audio_deepfilter(input_path: str, output_path: str):
@@ -20,25 +19,42 @@ def enhance_audio_deepfilter(input_path: str, output_path: str):
 
     output_dir = os.path.dirname(output_path) or "."
 
+    # Full path to deepFilter inside venv
+    deepfilter_executable = (
+        "/home/ubuntu/ORYN-backend/voice_editor/venv/bin/deepFilter"
+    )
+
     cmd = [
-        "deepFilter",
+        deepfilter_executable,
         input_path,
         "--output-dir",
         output_dir
     ]
 
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(
+        cmd,
+        capture_output=True,
+        text=True
+    )
 
     if result.returncode != 0:
-        raise RuntimeError(f"DeepFilterNet Error: {result.stderr}")
+        raise RuntimeError(
+            f"DeepFilterNet Error:\nSTDOUT:\n{result.stdout}\n\nSTDERR:\n{result.stderr}"
+        )
 
     generated_file = os.path.join(
         output_dir,
         os.path.basename(input_path).replace(".wav", "_DeepFilterNet3.wav")
     )
 
-    if os.path.exists(generated_file):
-        os.replace(generated_file, output_path)
+    # Check generated file
+    if not os.path.exists(generated_file):
+        raise RuntimeError(
+            f"DeepFilter output file not found: {generated_file}"
+        )
+
+    # Rename to final output path
+    os.replace(generated_file, output_path)
 
     return {
         "output_path": output_path,
