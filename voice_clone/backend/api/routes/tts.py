@@ -275,7 +275,7 @@ def _run_tts_job(job_id: str, body: TTSRequest) -> None:
         merge_chunks(
             chunk_wavs=all_chunk_paths,
             out_path=str(final_path),
-            cfg=MergeConfig(crossfade_ms=80, loudnorm=True),
+            cfg=MergeConfig(crossfade_ms=35, loudnorm=True),
         )
 
         # upload

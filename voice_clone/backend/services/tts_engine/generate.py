@@ -14,7 +14,7 @@ from backend.services.text_intel.prosody import apply_prosody_to_text, ProsodyCo
 
 @dataclass(frozen=True)
 class GenerateConfig:
-    chunker: ChunkerConfig = ChunkerConfig(max_chars=240)
+    chunker: ChunkerConfig = ChunkerConfig(max_chars=250)
     prosody: ProsodyConfig = ProsodyConfig()
     apply_prosody: bool = True
     apply_normalize_text: bool = True
