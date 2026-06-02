@@ -1,4 +1,5 @@
 import os
+import uuid
 import tempfile
 import shutil
 from typing import Literal
@@ -13,6 +14,7 @@ from app.services.smart_compressor import process_smart_compression
 from app.services.intelligent_eq import process_intelligent_eq
 from app.services.deesser_breath_control import process_uploaded_file
 from app.services.final_audio_polishing import process_uploaded_file as youtube_polish_process
+from app.services.ffmpeg_service import convert_to_wav
 from dotenv import load_dotenv
 from pathlib import Path
 
@@ -190,6 +192,46 @@ async def upload_full_enhance(
     mode: Literal["basic", "advanced", "deepfilter"] = Form("advanced"),
     youtube_polish: bool = Form(True)
 ):
+    original_filename = file.filename.lower()
+
+    # Handle browser recordings
+    if original_filename.endswith(".webm"):
+
+     RECORDINGS_DIR = "recordings/editor"
+
+    os.makedirs(
+        RECORDINGS_DIR,
+        exist_ok=True
+    )
+
+    file_id = str(uuid.uuid4())
+
+    webm_path = os.path.join(
+        RECORDINGS_DIR,
+        f"{file_id}.webm"
+    )
+
+    wav_path = os.path.join(
+        RECORDINGS_DIR,
+        f"{file_id}.wav"
+    )
+
+    with open(webm_path, "wb") as f:
+        f.write(await file.read())
+
+    convert_to_wav(
+        webm_path,
+        wav_path
+    )
+
+    file = UploadFile(
+        filename=f"{file_id}.wav",
+        file=open(wav_path, "rb")
+    )
+
+    print("🎙 WEBM Saved:", webm_path)
+    print("🎵 WAV Saved:", wav_path)
+
     result = await process_audio_mode(
         file=file,
         mode=mode,

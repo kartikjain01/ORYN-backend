@@ -3,9 +3,13 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.api.routes.recorder import (
+    router as recorder_router
+)
+
 app = FastAPI(
     title="voice_clone_tts",
-    root_path="/clone"
+    #root_path="/clone"
 )
 
 # CORS
@@ -21,6 +25,10 @@ app.add_middleware(
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+# Include recorder websocket
+app.include_router(recorder_router)
+
 
 # Lazy router loading
 def _include_routes(app: FastAPI) -> None:

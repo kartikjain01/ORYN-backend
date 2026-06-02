@@ -223,12 +223,16 @@ def _run_tts_job(job_id: str, body: TTSRequest) -> None:
 
         # 🔥 TEXT INTELLIGENCE
         analysis = text_pipeline.run(body.text)
+        print("\n========== FULL ANALYSIS ==========")
+        print(json.dumps(analysis, indent=2, default=str))
+        print("==================================\n")
 
         # 🔥 Hindi protection
         if language == "hi":
             enhanced_text = body.text
         else:
             enhanced_text = analysis.get("enhanced_text", body.text)
+            print("Enhanced Text Used:", enhanced_text)
 
         print("\n========== TEXT INTELLIGENCE ==========")
         print("Original:", body.text)

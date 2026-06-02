@@ -2,7 +2,7 @@
 
 import os
 import subprocess
-
+import shutil
 
 def enhance_audio_deepfilter(input_path: str, output_path: str):
     """
@@ -20,9 +20,12 @@ def enhance_audio_deepfilter(input_path: str, output_path: str):
     output_dir = os.path.dirname(output_path) or "."
 
     # Full path to deepFilter inside venv
-    deepfilter_executable = (
-        "/home/ubuntu/ORYN-backend/voice_editor/venv/bin/deepFilter"
-    )
+    deepfilter_executable = shutil.which("deepFilter")
+
+    if not deepfilter_executable:
+      raise RuntimeError(
+          "deepFilter executable not found"
+      )
 
     cmd = [
         deepfilter_executable,

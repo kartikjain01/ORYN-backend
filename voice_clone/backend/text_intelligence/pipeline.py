@@ -1,45 +1,50 @@
-import re
-
-from .preprocessing import clean_text
-from .emotion import detect_emotion
+from backend.text_intelligence.preprocessing import TextPreprocessor
+from backend.text_intelligence.syntax import SyntaxAnalyzer
+from backend.text_intelligence.semantics import SemanticAnalyzer
+from backend.text_intelligence.intent import IntentAnalyzer
+from backend.text_intelligence.emotion import EmotionAnalyzer
+from backend.text_intelligence.prosody import ProsodyAnalyzer
 
 
 class TextIntelligencePipeline:
+    def __init__(self):
+        self.preprocessor = TextPreprocessor()
+        self.syntax = SyntaxAnalyzer()
+        self.semantics = SemanticAnalyzer()
+        self.intent = IntentAnalyzer()
+        self.emotion = EmotionAnalyzer()
+        self.prosody = ProsodyAnalyzer()
 
     def run(self, text: str):
 
-        # 🔥 normalize input
-        text = re.sub(r'\s+', ' ', text.strip())
+        # Step 1: Preprocessing
+        preprocessed = self.preprocessor.process(text)
 
-        # 1. Clean text
-        cleaned = clean_text(text)
+        # Step 2: Syntax
+        syntax = self.syntax.analyze(text)
 
-        # 2. Sentence splitting
-        raw_sentences = re.split(r'(?<=[.!?।])\s+', cleaned)
+        # Step 3: Semantics
+        semantics = self.semantics.analyze(text)
 
-        # 3. Emotion detection
-        emotion = detect_emotion(cleaned)
+        # Step 4: Intent
+        intent = self.intent.analyze(text)
 
-        # 4. Clean sentences
-        valid_sentences = []
+        # Step 5: Emotion
+        emotion = self.emotion.analyze(text)
 
-        for s in raw_sentences:
-            s = s.strip()
-            if not s:
-                continue
+        # Step 6: Prosody
+        prosody = self.prosody.analyze(text)
 
-            # 🔥 ensure proper ending
-            if not re.search(r'[.!?।]$', s):
-                s += '.'
-
-            valid_sentences.append(s)
-
-        enhanced_text = " ".join(valid_sentences)
+        enhanced_text = " ".join(
+          item["original"]
+          for item in preprocessed
+        )
 
         return {
-            "original_text": text,
-            "cleaned_text": cleaned,
-            "enhanced_text": enhanced_text,
-            "emotion": emotion,
-            "sentences": valid_sentences
+           "enhanced_text": enhanced_text,
+           "syntax": syntax,
+           "semantics": semantics,
+           "intent": intent,
+           "emotion": emotion,
+           "prosody": prosody
         }

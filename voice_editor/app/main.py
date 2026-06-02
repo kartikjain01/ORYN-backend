@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
+from app.routes.recorder import router as recorder_router
 from app.routes.upload import router as upload_router
 from app.routes import download
 
@@ -25,4 +25,5 @@ def health():
 
 # Routes
 app.include_router(upload_router, prefix="/api")
+app.include_router(recorder_router)
 app.include_router(download.router, prefix="/api", tags=["Download"])
