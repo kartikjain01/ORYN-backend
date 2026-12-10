@@ -1,6 +1,8 @@
 from fastapi import APIRouter
 from fastapi import WebSocket
 from fastapi import WebSocketDisconnect
+from fastapi import UploadFile
+from fastapi import File
 
 import os
 import uuid
@@ -9,7 +11,10 @@ from backend.services.ffmpeg_service import (
     convert_to_wav
 )
 
-router = APIRouter()
+router = APIRouter(
+    prefix="/v1/recorder",
+    tags=["Recorder"]
+)
 
 RECORDINGS_DIR = "recordings"
 
@@ -64,3 +69,8 @@ async def websocket_record(
         )
 
         print(f"Saved WAV: {wav_path}")
+        @router.get("/status")
+        async def recorder_status():
+         return {
+          "status": "Recorder API is running"
+    }

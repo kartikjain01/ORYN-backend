@@ -184,7 +184,7 @@ async def upload_intelligent_eq(file: UploadFile = File(...)):
 
 
 # =========================
-# 8. Full Enhance (MAIN FIX)
+# 8. Full Enhance
 # =========================
 @router.post("/upload-audio/full-enhance")
 async def upload_full_enhance(
@@ -194,67 +194,59 @@ async def upload_full_enhance(
 ):
     original_filename = file.filename.lower()
 
-    # Handle browser recordings
+    # Directory for browser recordings
+    RECORDINGS_DIR = BASE_DIR / "recordings" / "editor"
+    RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Convert browser recordings (.webm) to wav
     if original_filename.endswith(".webm"):
+        file_id = str(uuid.uuid4())
 
-     RECORDINGS_DIR = "recordings/editor"
+        webm_path = RECORDINGS_DIR / f"{file_id}.webm"
+        wav_path = RECORDINGS_DIR / f"{file_id}.wav"
 
-    os.makedirs(
-        RECORDINGS_DIR,
-        exist_ok=True
-    )
+        with open(webm_path, "wb") as f:
+            f.write(await file.read())
 
-    file_id = str(uuid.uuid4())
+        convert_to_wav(str(webm_path), str(wav_path))
 
-    webm_path = os.path.join(
-        RECORDINGS_DIR,
-        f"{file_id}.webm"
-    )
+        file = UploadFile(
+            filename=f"{file_id}.wav",
+            file=open(wav_path, "rb")
+        )
 
-    wav_path = os.path.join(
-        RECORDINGS_DIR,
-        f"{file_id}.wav"
-    )
+        print(f"🎙 WEBM Saved: {webm_path}")
+        print(f"🎵 WAV Saved: {wav_path}")
 
-    with open(webm_path, "wb") as f:
-        f.write(await file.read())
-
-    convert_to_wav(
-        webm_path,
-        wav_path
-    )
-
-    file = UploadFile(
-        filename=f"{file_id}.wav",
-        file=open(wav_path, "rb")
-    )
-
-    print("🎙 WEBM Saved:", webm_path)
-    print("🎵 WAV Saved:", wav_path)
-
+    # Run enhancement pipeline
     result = await process_audio_mode(
         file=file,
         mode=mode,
         youtube_polish=youtube_polish
     )
 
-    # Step 6 output
     processed_path = os.path.join("outputs", result["download_file"])
 
-    # Step 7 final output
+    if not os.path.exists(processed_path):
+        raise HTTPException(
+            status_code=500,
+            detail="Processed audio file not found."
+        )
+
+    # Final polish
     final_path = youtube_polish_process(processed_path, "outputs")
 
-    # ✅ DELETE intermediate file
+    # Delete intermediate file
     if os.path.exists(processed_path):
         os.remove(processed_path)
 
     final_file = os.path.basename(final_path)
 
-    # ✅ Upload to Supabase
+    # Upload to Supabase
     supabase_url = upload_to_supabase(final_path, final_file)
 
     return {
-        "filename": file.filename,
+        "filename": final_file,
         "download_file": final_file,
         "download_url": f"/api/download/{final_file}",
         "supabase_url": supabase_url,

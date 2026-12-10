@@ -1,0 +1,22 @@
+gradio==4.44.0
+python-dotenv==1.2.2
+pydantic==2.12.5
+
+numpy==1.26.4
+scipy==1.11.4
+librosa==0.10.1
+soundfile==0.12.1
+soxr==1.0.0
+
+transformers==4.36.2
+TTS==0.22.0
+
+torch==2.2.2
+torchaudio==2.2.2
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+requests==2.32.5
+tqdm==4.66.2
+setuptools==68.2.2
+langdetect==1.0.9
+supabase

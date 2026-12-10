@@ -1,62 +1,61 @@
-# app/services/deepfilter_enhancer.py
-
 import os
 import subprocess
-import shutil
+import sys
+from pathlib import Path
+
 
 def enhance_audio_deepfilter(input_path: str, output_path: str):
     """
     AI Noise Removal using DeepFilterNet
-    Removes:
-    - Traffic sounds
-    - Fan noise
-    - Wind noise
-    - Crowd noise
-    - Keyboard sounds
-    - Humming sounds
-    - Static noise
     """
 
     output_dir = os.path.dirname(output_path) or "."
+    os.makedirs(output_dir, exist_ok=True)
 
-    # Full path to deepFilter inside venv
-    deepfilter_executable = shutil.which("deepFilter")
+    # Locate deepFilter inside the current Python virtual environment
+    deepfilter_executable = Path(sys.executable).parent / "deepFilter"
 
-    if not deepfilter_executable:
-      raise RuntimeError(
-          "deepFilter executable not found"
-      )
+    if not deepfilter_executable.exists():
+        raise RuntimeError(
+            f"deepFilter executable not found.\n"
+            f"Expected location: {deepfilter_executable}"
+        )
 
     cmd = [
-        deepfilter_executable,
+        str(deepfilter_executable),
         input_path,
         "--output-dir",
-        output_dir
+        output_dir,
     ]
+
+    print("Running:", " ".join(cmd))
 
     result = subprocess.run(
         cmd,
         capture_output=True,
-        text=True
+        text=True,
     )
 
     if result.returncode != 0:
         raise RuntimeError(
-            f"DeepFilterNet Error:\nSTDOUT:\n{result.stdout}\n\nSTDERR:\n{result.stderr}"
+            f"DeepFilterNet failed.\n\n"
+            f"STDOUT:\n{result.stdout}\n\n"
+            f"STDERR:\n{result.stderr}"
         )
 
     generated_file = os.path.join(
         output_dir,
-        os.path.basename(input_path).replace(".wav", "_DeepFilterNet3.wav")
+        os.path.basename(input_path).replace(
+            ".wav",
+            "_DeepFilterNet3.wav"
+        )
     )
 
-    # Check generated file
     if not os.path.exists(generated_file):
         raise RuntimeError(
-            f"DeepFilter output file not found: {generated_file}"
+            f"DeepFilter output not found:\n{generated_file}"
         )
 
-    # Rename to final output path
     os.replace(generated_file, output_path)
 
     return {
@@ -70,6 +69,6 @@ def enhance_audio_deepfilter(input_path: str, output_path: str):
             "crowd_noise_removed",
             "keyboard_noise_removed",
             "hum_removed",
-            "static_removed"
-        ]
+            "static_removed",
+        ],
     }
